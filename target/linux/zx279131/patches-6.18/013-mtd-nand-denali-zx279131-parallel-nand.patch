@@ -12,7 +12,6 @@ correction summary and keeps the NAND read-only during initial bring-up.
  drivers/mtd/nand/raw/denali.h | 2 ++
  4 files changed, 19 insertions(+), 2 deletions(-)
 
-diff --git a/drivers/mtd/nand/raw/Kconfig b/drivers/mtd/nand/raw/Kconfig
 --- a/drivers/mtd/nand/raw/Kconfig
 +++ b/drivers/mtd/nand/raw/Kconfig
 @@ -15,6 +15,14 @@ comment "Raw/parallel NAND flash controllers"
@@ -30,7 +29,6 @@ diff --git a/drivers/mtd/nand/raw/Kconfig b/drivers/mtd/nand/raw/Kconfig
  config MTD_NAND_DENALI_PCI
  	tristate "Denali NAND controller on Intel Moorestown"
  	select MTD_NAND_DENALI
-diff --git a/drivers/mtd/nand/raw/Makefile b/drivers/mtd/nand/raw/Makefile
 --- a/drivers/mtd/nand/raw/Makefile
 +++ b/drivers/mtd/nand/raw/Makefile
 @@ -5,4 +5,5 @@ obj-$(CONFIG_MTD_NAND_CAFE)		+= cafe_nand.o
@@ -39,7 +37,6 @@ diff --git a/drivers/mtd/nand/raw/Makefile b/drivers/mtd/nand/raw/Makefile
 +obj-$(CONFIG_MTD_NAND_DENALI_ZX279131)	+= denali_zx279131.o
  obj-$(CONFIG_MTD_NAND_DENALI_PCI)		+= denali_pci.o
  obj-$(CONFIG_MTD_NAND_DENALI_DT)		+= denali_dt.o
-diff --git a/drivers/mtd/nand/raw/denali.h b/drivers/mtd/nand/raw/denali.h
 --- a/drivers/mtd/nand/raw/denali.h
 +++ b/drivers/mtd/nand/raw/denali.h
 @@ -378,6 +378,7 @@ struct denali_controller {
@@ -57,7 +54,6 @@ diff --git a/drivers/mtd/nand/raw/denali.h b/drivers/mtd/nand/raw/denali.h
 
  int denali_calc_ecc_bytes(int step_size, int strength);
  int denali_chip_init(struct denali_controller *denali,
-diff --git a/drivers/mtd/nand/raw/denali.c b/drivers/mtd/nand/raw/denali.c
 --- a/drivers/mtd/nand/raw/denali.c
 +++ b/drivers/mtd/nand/raw/denali.c
 @@ -206,3 +206,4 @@ static void denali_select_target(struct nand_chip *chip, int cs)
