@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/dts-v1/;
+
+#include "zx279131.dtsi"
+
+/ {
+	model = "ZTE HX3-4sPro";
+	compatible = "zte,hx3-4spro", "zte,131g", "zte,zx279131";
+
+	aliases {
+		serial0 = &uart0;
+	};
+
+	chosen {
+		stdout-path = "serial0:115200n8";
+		bootargs = "console=ttyAMA0,115200n8 earlycon=zteuart,mmio32,0x10d0d000 swiotlb=128";
+	};
+
+	memory@80000000 {
+		device_type = "memory";
+		reg = <0x0 0x80000000 0x0 0x20000000>;
+	};
+};
+
+/*
+ * The original HX3-4sPro FDT reports:
+ *   denali_reg: 0x01000000, size 0x80000
+ *   nand_data:  0x01080000, size 0x80000
+ *   GIC SPI 35 (Linux IRQ 67)
+ * No clocks or reset controls are described for this block.
+ */
+&soc {
+	nand: nand-controller@1000000 {
+		compatible = "zte,zx279131-denali-nand";
+		reg = <0x0 0x01000000 0x0 0x00080000>,
+		      <0x0 0x01080000 0x0 0x00080000>;
+		reg-names = "denali_reg", "nand_data";
+		interrupts = <GIC_SPI 35 IRQ_TYPE_LEVEL_HIGH>;
+		dma-mask = <0xffffffff>;
+		#address-cells = <1>;
+		#size-cells = <0>;
+		status = "okay";
+
+		nand@0 {
+			reg = <0>;
+			label = "parallel-nand";
+			read-only;
+		};
+	};
+};
+
+&uart0 {
+	status = "okay";
+};
+
+/* Do not probe the unused SPI-NAND footprint during first bring-up. */
+&spifc {
+	status = "disabled";
+};
+
+/* The board-specific PCIe, Ethernet and PON wiring is not yet validated. */
+&pcie0 {
+	status = "disabled";
+};
+
+&pcie1 {
+	status = "disabled";
+};
+
+&eth0 {
+	status = "disabled";
+};
+
+&pon {
+	status = "disabled";
+};
+
+&usb2 {
+	status = "disabled";
+};
+
+&usb3 {
+	status = "disabled";
+};

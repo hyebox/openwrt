@@ -39,3 +39,16 @@ define Device/zte_f7610m0
 	htop
 endef
 TARGET_DEVICES += zte_f7610m0
+
+# Experimental HX3-4sPro target.  No NAND factory/sysupgrade image is defined.
+# The initramfs FIT is emitted only when CONFIG_TARGET_ROOTFS_INITRAMFS is set.
+define Device/zte_hx3-4spro
+  $(call Device/FitImage)
+  DEVICE_VENDOR := ZTE
+  DEVICE_MODEL := HX3-4sPro
+  SOC := zx279131
+  DEVICE_DTS := zx279131-hx3-4spro
+  IMAGES :=
+  SUPPORTED_DEVICES := zte,hx3-4spro
+endef
+TARGET_DEVICES += zte_hx3-4spro
