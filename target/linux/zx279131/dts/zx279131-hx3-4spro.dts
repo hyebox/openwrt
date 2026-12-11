@@ -23,15 +23,14 @@
 };
 
 /*
- * The original HX3-4sPro FDT reports:
- *   denali_reg: 0x01000000, size 0x80000
- *   nand_data:  0x01080000, size 0x80000
+ * Original HX3-4sPro NAND:
+ *   denali_reg: 0x01000000 + 0x80000
+ *   nand_data:  0x01080000 + 0x80000
  *   GIC SPI 35 (Linux IRQ 67)
- * No clocks or reset controls are described for this block.
  *
- * The fixed partition offsets/sizes below are copied from the original
- * running system's /proc/mtd layout. Keep the layout exact; do not infer
- * a new firmware/dual-image arrangement from the partition names.
+ * The 14 fixed partition offsets/sizes below match the original running
+ * system's /proc/mtd output. This does not imply that a factory image or
+ * sysupgrade layout has been validated.
  */
 &soc {
 	nand: nand-controller@1000000 {
@@ -132,37 +131,47 @@
 	status = "okay";
 };
 
-/* Do not probe the unused SPI-NAND footprint during first bring-up. */
-&spifc {
-	status = "disabled";
-};
-
 /*
- * Keep PCIe/Ethernet/PON disabled until the original board wiring and
- * the ZX279131 driver-specific register descriptions are reconciled.
- * The factory FDT's PCIe node does not match the current two-port DTS
- * register layout, so its "okay" status alone is not sufficient evidence.
+ * The factory FDT has PCIe enabled and the original kernel log records
+ * both PCIe links up, with MediaTek PCI device 14c3:790a detected.
+ * The Linux 6.18 port driver represents the two ports as separate nodes;
+ * verify the register mapping and endpoint enumeration in RAM before
+ * considering any persistent installation.
  */
 &pcie0 {
-	status = "disabled";
+	status = "okay";
 };
 
 &pcie1 {
-	status = "disabled";
+	status = "okay";
 };
 
-&eth0 {
-	status = "disabled";
+/* These controllers are enabled in the original HX3-4sPro FDT. */
+&i2c0 {
+	status = "okay";
+};
+
+&spifc {
+	status = "okay";
 };
 
 &pon {
-	status = "disabled";
+	status = "okay";
 };
 
 &usb2 {
-	status = "disabled";
+	status = "okay";
 };
 
 &usb3 {
+	status = "okay";
+};
+
+/*
+ * Factory FDT marks PP, switch, and all four GEPHY blocks disabled.
+ * Keep the synthetic combined Ethernet node disabled until its resource
+ * mapping and actual board wiring can be established independently.
+ */
+&eth0 {
 	status = "disabled";
 };
