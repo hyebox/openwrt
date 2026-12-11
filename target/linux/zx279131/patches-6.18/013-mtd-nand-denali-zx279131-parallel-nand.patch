@@ -18,7 +18,7 @@ diff --git a/drivers/mtd/nand/raw/Kconfig b/drivers/mtd/nand/raw/Kconfig
 @@ -15,6 +15,14 @@ comment "Raw/parallel NAND flash controllers"
  config MTD_NAND_DENALI
  	tristate
- 
+
 +config MTD_NAND_DENALI_ZX279131
 +	tristate "ZTE ZX279131 Denali parallel NAND controller"
 +	depends on HAS_DMA && OF && HAS_IOMEM
@@ -37,8 +37,8 @@ diff --git a/drivers/mtd/nand/raw/Makefile b/drivers/mtd/nand/raw/Makefile
  obj-$(CONFIG_MTD_NAND_AMS_DELTA)		+= ams-delta.o
  obj-$(CONFIG_MTD_NAND_DENALI)		+= denali.o
 +obj-$(CONFIG_MTD_NAND_DENALI_ZX279131)	+= denali_zx279131.o
- obj-$(CONFIG_MTD_NAND_DENALI_PCI)	+= denali_pci.o
- obj-$(CONFIG_MTD_NAND_DENALI_DT)	+= denali_dt.o
+ obj-$(CONFIG_MTD_NAND_DENALI_PCI)		+= denali_pci.o
+ obj-$(CONFIG_MTD_NAND_DENALI_DT)		+= denali_dt.o
 diff --git a/drivers/mtd/nand/raw/denali.h b/drivers/mtd/nand/raw/denali.h
 --- a/drivers/mtd/nand/raw/denali.h
 +++ b/drivers/mtd/nand/raw/denali.h
@@ -54,7 +54,7 @@ diff --git a/drivers/mtd/nand/raw/denali.h b/drivers/mtd/nand/raw/denali.h
  #define DENALI_CAP_HW_ECC_FIXUP			BIT(0)
  #define DENALI_CAP_DMA_64BIT			BIT(1)
 +#define DENALI_CAP_ZX279131_ECC_COR_INFO		BIT(2)
- 
+
  int denali_calc_ecc_bytes(int step_size, int strength);
  int denali_chip_init(struct denali_controller *denali,
 diff --git a/drivers/mtd/nand/raw/denali.c b/drivers/mtd/nand/raw/denali.c
@@ -74,18 +74,14 @@ diff --git a/drivers/mtd/nand/raw/denali.c b/drivers/mtd/nand/raw/denali.c
 @@ -773,4 +775,7 @@ static int denali_setup_interface(struct nand_chip *chip, int chipnr,
  	int addr_2_data_mask;
  	u32 tmp;
- 
+
 +	if (chip->options & NAND_KEEP_TIMINGS)
 +		return 0;
 +
  	timings = nand_get_sdr_timings(conf);
-@@ -1274,6 +1279,7 @@ int denali_init(struct denali_controller *denali)
+@@ -1274,2 +1275,3 @@ int denali_init(struct denali_controller *denali)
  	u32 features = ioread32(denali->reg + FEATURES);
  	int ret;
- 
 +	denali->ecc_erase_threshold = 1;
-+
- 	nand_controller_init(&denali->controller);
- 	denali->controller.ops = &denali_controller_ops;
 -- 
 2.43.0
