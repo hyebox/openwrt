@@ -1,25 +1,27 @@
 From: HX3-4sPro bring-up <noreply@openwrt.invalid>
-Subject: [PATCH] mtd: nand: denali: add ZX279131 parallel NAND front-end
+Subject: [PATCH] mtd: nand: add ZX279131 Denali parallel NAND front-end
 
-Add a minimal ZTE ZX279131 front-end using the upstream Denali core.
-The board's original DTB has no NAND clock/reset properties, so preserve
-firmware-programmed interface timing and avoid a zero-clock division in
-setup_interface().  Keep the Revision 5.0 ECC interrupt on the legacy
-ECC_ERR bit while using the ZTE ECC_COR_INFO correction summary.
-
-The front-end starts in PIO mode and makes the NAND read-only by default.
-It skips the flash BBT scan to avoid creating or updating a BBT in the
-factory NAND during initial RAM-boot validation.
+Add the ZX279131 front-end Kconfig entry and preserve firmware timing
+when no clock rates are supplied. The board profile uses the ZTE ECC
+correction summary and keeps the NAND read-only during initial bring-up.
 
 ---
+ drivers/mtd/nand/raw/Kconfig  | 9 +++++++++
+ drivers/mtd/nand/raw/Makefile | 1 +
+ drivers/mtd/nand/raw/denali.c | 9 +++++++--
+ drivers/mtd/nand/raw/denali.h | 2 ++
+ 4 files changed, 19 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/mtd/nand/raw/Kconfig b/drivers/mtd/nand/raw/Kconfig
 --- a/drivers/mtd/nand/raw/Kconfig
 +++ b/drivers/mtd/nand/raw/Kconfig
-@@ -15,6 +15,15 @@ config MTD_NAND_DENALI
+@@ -15,6 +15,15 @@ comment "Raw/parallel NAND flash controllers"
+ config MTD_NAND_DENALI
  	tristate
  
 +config MTD_NAND_DENALI_ZX279131
 +	tristate "ZTE ZX279131 Denali parallel NAND controller"
-+	depends on OF && HAS_DMA && HAS_IOMEM
++	depends on HAS_DMA && OF && HAS_IOMEM
 +	select MTD_NAND_DENALI
 +	help
 +	  Enable the Denali parallel NAND controller found in the ZTE
@@ -28,14 +30,16 @@ factory NAND during initial RAM-boot validation.
  config MTD_NAND_DENALI_PCI
  	tristate "Denali NAND controller on Intel Moorestown"
  	select MTD_NAND_DENALI
+diff --git a/drivers/mtd/nand/raw/Makefile b/drivers/mtd/nand/raw/Makefile
 --- a/drivers/mtd/nand/raw/Makefile
 +++ b/drivers/mtd/nand/raw/Makefile
 @@ -5,6 +5,7 @@ obj-$(CONFIG_MTD_NAND_CAFE)		+= cafe_nand.o
- obj-$(CONFIG_MTD_NAND_AMS_DELTA)	+= ams-delta.o
+ obj-$(CONFIG_MTD_NAND_AMS_DELTA)		+= ams-delta.o
  obj-$(CONFIG_MTD_NAND_DENALI)		+= denali.o
 +obj-$(CONFIG_MTD_NAND_DENALI_ZX279131)	+= denali_zx279131.o
  obj-$(CONFIG_MTD_NAND_DENALI_PCI)	+= denali_pci.o
- obj-$(CONFIG_MTD_NAND_DENALI_DT)		+= denali_dt.o
+ obj-$(CONFIG_MTD_NAND_DENALI_DT)	+= denali_dt.o
+diff --git a/drivers/mtd/nand/raw/denali.h b/drivers/mtd/nand/raw/denali.h
 --- a/drivers/mtd/nand/raw/denali.h
 +++ b/drivers/mtd/nand/raw/denali.h
 @@ -378,6 +378,7 @@ struct denali_controller {
@@ -53,47 +57,35 @@ factory NAND during initial RAM-boot validation.
  
  int denali_calc_ecc_bytes(int step_size, int strength);
  int denali_chip_init(struct denali_controller *denali,
+diff --git a/drivers/mtd/nand/raw/denali.c b/drivers/mtd/nand/raw/denali.c
 --- a/drivers/mtd/nand/raw/denali.c
 +++ b/drivers/mtd/nand/raw/denali.c
 @@ -206,7 +206,7 @@ static void denali_select_target(struct nand_chip *chip, int cs)
- 		  denali->reg + TWO_ROW_ADDR_CYCLES);
- 	iowrite32(FIELD_PREP(ECC_CORRECTION__ERASE_THRESHOLD, 1) |
- 		  FIELD_PREP(ECC_CORRECTION__VALUE, chip->ecc.strength),
- 		  denali->reg + ECC_CORRECTION);
+-	iowrite32(FIELD_PREP(ECC_CORRECTION__ERASE_THRESHOLD, 1) |
 +	iowrite32(FIELD_PREP(ECC_CORRECTION__ERASE_THRESHOLD,
 +			     denali->ecc_erase_threshold) |
-+		  FIELD_PREP(ECC_CORRECTION__VALUE, chip->ecc.strength),
-+		  denali->reg + ECC_CORRECTION);
--	iowrite32(FIELD_PREP(ECC_CORRECTION__ERASE_THRESHOLD, 1) |
--		  FIELD_PREP(ECC_CORRECTION__VALUE, chip->ecc.strength),
--		  denali->reg + ECC_CORRECTION);
- 	iowrite32(chip->ecc.size, denali->reg + CFG_DATA_BLOCK_SIZE);
- 	iowrite32(chip->ecc.size, denali->reg + CFG_LAST_DATA_BLOCK_SIZE);
- 	iowrite32(chip->ecc.steps, denali->reg + CFG_NUM_DATA_BLOCKS);
-@@ -733,7 +737,8 @@ static int denali_read_page(struct nand_chip *chip, u8 *buf,
+ 		  FIELD_PREP(ECC_CORRECTION__VALUE, chip->ecc.strength),
+ 		  denali->reg + ECC_CORRECTION);
+@@ -733,7 +733,8 @@ static int denali_read_page(struct nand_chip *chip, u8 *buf,
 -	if (denali->caps & DENALI_CAP_HW_ECC_FIXUP)
 +	if (denali->caps & (DENALI_CAP_HW_ECC_FIXUP |
 +			    DENALI_CAP_ZX279131_ECC_COR_INFO))
  		stat = denali_hw_ecc_fixup(chip, &uncor_ecc_flags);
- 	else if (ret == -EBADMSG)
- 		stat = denali_sw_ecc_fixup(chip, &uncor_ecc_flags, buf);
-@@ -773,6 +773,10 @@ static int denali_setup_interface(struct nand_chip *chip, int chipnr,
+@@ -773,6 +774,9 @@ static int denali_setup_interface(struct nand_chip *chip, int chipnr,
  	int addr_2_data_mask;
  	u32 tmp;
  
-+	/* The ZTE front-end preserves timings when no clock rates are supplied. */
 +	if (chip->options & NAND_KEEP_TIMINGS)
 +		return 0;
 +
  	timings = nand_get_sdr_timings(conf);
- 	if (IS_ERR(timings))
- 		return PTR_ERR(timings);
-@@ -1274,6 +1279,9 @@ int denali_init(struct denali_controller *denali)
+@@ -1274,6 +1278,8 @@ int denali_init(struct denali_controller *denali)
  	u32 features = ioread32(denali->reg + FEATURES);
  	int ret;
  
-+	/* Preserve the upstream default for platforms without a quirk. */
 +	denali->ecc_erase_threshold = 1;
 +
  	nand_controller_init(&denali->controller);
  	denali->controller.ops = &denali_controller_ops;
+-- 
+2.43.0
