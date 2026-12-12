@@ -13,6 +13,8 @@ KERNEL_PATCHVER:=6.18
 include $(INCLUDE_DIR)/target.mk
 
 DEFAULT_PACKAGES += \
-	uboot-envtools
+	uboot-envtools \
+	luci \
+	luci-i18n-base-zh-cn
 
 $(eval $(call BuildTarget))
