@@ -58,7 +58,7 @@ controller's ECC_COR_INFO summary for Revision 5.0.
  int denali_chip_init(struct denali_controller *denali,
 --- a/drivers/mtd/nand/raw/denali.c
 +++ b/drivers/mtd/nand/raw/denali.c
-@@ -206,7 +206,8 @@ static void denali_select_target(struct
+@@ -206,6 +206,7 @@ static void denali_select_target(struct
  	iowrite32(chip->options & NAND_ROW_ADDR_3 ?
  		  0 : TWO_ROW_ADDR_CYCLES__FLAG,
  		  denali->reg + TWO_ROW_ADDR_CYCLES);
