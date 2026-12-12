@@ -1,0 +1,46 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# Supply the factory MT7916 EEPROM through the firmware-class sysfs fallback.
+# The extracted file and all writes below are in /tmp or firmware sysfs;
+# no MTD write, /lib/firmware overlay update, or EEPROM patch is performed.
+
+[ -n "$FIRMWARE" ] || exit 0
+
+case "$FIRMWARE" in
+	mediatek/mt7916_eeprom.bin|mt7916_eeprom.bin|mediatek/mt7916_eeprom_dbdc.bin)
+		;;
+	*)
+		exit 0
+		;;
+esac
+
+[ -x /usr/sbin/zx279131-wlan-caldata ] || exit 0
+[ -n "$DEVPATH" ] || exit 0
+
+loading="/sys$DEVPATH/loading"
+data="/sys$DEVPATH/data"
+[ -e "$loading" ] && [ -e "$data" ] || exit 0
+
+tmpdir="/tmp/zx279131-wlan-caldata"
+mkdir -p "$tmpdir" || {
+	echo -1 > "$loading"
+	exit 1
+}
+tmpfile="$tmpdir/mt7916_eeprom.bin"
+
+if ! /usr/sbin/zx279131-wlan-caldata -e "$tmpfile" >/dev/kmsg 2>&1; then
+	echo -1 > "$loading"
+	rm -f "$tmpfile"
+	exit 1
+fi
+
+echo 1 > "$loading" || exit 1
+if ! cat "$tmpfile" > "$data"; then
+	echo -1 > "$loading"
+	rm -f "$tmpfile"
+	exit 1
+fi
+echo 0 > "$loading"
+rm -f "$tmpfile"
+exit 0
