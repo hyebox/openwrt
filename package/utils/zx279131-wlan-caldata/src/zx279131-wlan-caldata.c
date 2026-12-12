@@ -14,11 +14,8 @@
  * "/dev/mtdX" when present or creating an ephemeral read-only character node
  * in /tmp from "/sys/class/mtd/mtdX/dev" if /dev nodes are not populated yet.
  *
- * When the extracted EEPROM contains an unprogrammed or MediaTek SDK
- * placeholder MAC at 0x04..0x09 (MT_EE_MAC_ADDR, Band 0 2.4G) or 0x0a..0x0f
- * (MT_EE_MAC_ADDR2, Band 1 5G), patches ONLY the staged RAM buffer to
- * LA(factory_mac + 16) and LA(factory_mac + 32) derived from "parameter tags"
- * (TAGH0201 tag 0x0100), keeping flash 100% untouched.
+ * The extracted EEPROM payload is preserved byte-for-byte. No MAC address
+ * lookup, synthesis, or patching is performed.
  */
 
 #include <dirent.h>
