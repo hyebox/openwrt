@@ -1,0 +1,53 @@
+name: Apply refreshed kernel patches
+
+on:
+  push:
+    branches:
+      - port/gn28l95-calibration-reader-patch-refresh
+    paths:
+      - .github/workflows/apply-refreshed-kernel-patches.yml
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout refresh branch
+        uses: actions/checkout@v4
+        with:
+          ref: port/gn28l95-calibration-reader-patch-refresh
+          fetch-depth: 0
+
+      - name: Download validated refresh artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: zx279131-generic-refreshed
+          path: ${{ runner.temp }}/refreshed
+          run-id: 48969201863
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Apply all refreshed patches and commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="${{ runner.temp }}/refreshed"
+          count="$(find "$root/target/linux" -type f -name '*.patch' | wc -l)"
+          test "$count" -eq 28
+          test -d "$root/target/linux/generic/hack-6.18"
+          test -d "$root/target/linux/generic/pending-6.18"
+          test -d "$root/target/linux/zx279131/patches-6.18"
+          cp -a "$root/target/linux/." "$GITHUB_WORKSPACE/target/linux/"
+          rm .github/workflows/apply-refreshed-kernel-patches.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add target/linux/generic/hack-6.18 target/linux/generic/pending-6.18 target/linux/zx279131/patches-6.18
+          git add -u .github/workflows/apply-refreshed-kernel-patches.yml
+          git diff --cached --check
+          git commit -m "kernel: refresh 6.18 patches for zx279131"
+          git push origin HEAD:port/gn28l95-calibration-reader-patch-refresh
+          gh api --method POST repos/${{ github.repository }}/actions/workflows/kernel.yml/dispatches -f ref=port/gn28l95-calibration-reader-patch-refresh
