@@ -58,10 +58,16 @@ controller's ECC_COR_INFO summary for Revision 5.0.
  int denali_chip_init(struct denali_controller *denali,
 --- a/drivers/mtd/nand/raw/denali.c
 +++ b/drivers/mtd/nand/raw/denali.c
-@@ -209,1 +209,2 @@
+@@ -206,7 +206,8 @@ static void denali_select_target(struct
+ 	iowrite32(chip->options & NAND_ROW_ADDR_3 ?
+ 		  0 : TWO_ROW_ADDR_CYCLES__FLAG,
+ 		  denali->reg + TWO_ROW_ADDR_CYCLES);
 -	iowrite32(FIELD_PREP(ECC_CORRECTION__ERASE_THRESHOLD, 1) |
-+	iowrite32(FIELD_PREP(ECC_CORRECTION__ERASE_THRESHOLD,
++iowrite32(FIELD_PREP(ECC_CORRECTION__ERASE_THRESHOLD,
 +			     denali->ecc_erase_threshold) |
+ 		  FIELD_PREP(ECC_CORRECTION__VALUE, chip->ecc.strength),
+ 		  denali->reg + ECC_CORRECTION);
+ 	iowrite32(chip->ecc.size, denali->reg + CFG_DATA_BLOCK_SIZE);
 @@ -733,7 +734,8 @@ static int denali_read_page(struct nand_
  	if (ret && ret != -EBADMSG)
  		return ret;
@@ -72,7 +78,7 @@ controller's ECC_COR_INFO summary for Revision 5.0.
  		stat = denali_hw_ecc_fixup(chip, &uncor_ecc_flags);
  	else if (ret == -EBADMSG)
  		stat = denali_sw_ecc_fixup(chip, &uncor_ecc_flags, buf);
-@@ -774,6 +776,9 @@ static int denali_setup_interface(struct nand_chip *chip, int chipnr,
+@@ -774,6 +776,9 @@ static int denali_setup_interface(struct
  	int addr_2_data_mask;
  	u32 tmp;
  
@@ -82,7 +88,7 @@ controller's ECC_COR_INFO summary for Revision 5.0.
  	timings = nand_get_sdr_timings(conf);
  	if (IS_ERR(timings))
  		return PTR_ERR(timings);
-@@ -1274,6 +1279,7 @@ int denali_init(struct denali_controller *denali)
+@@ -1274,6 +1279,7 @@ int denali_init(struct denali_controller
  	u32 features = ioread32(denali->reg + FEATURES);
  	int ret;
  
