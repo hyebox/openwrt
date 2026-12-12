@@ -1,7 +1,9 @@
 # HX3-4sPro / ZX279131 bring-up notes
 
 This profile is an **experimental RAM-boot bring-up target**, not a flashable
-factory or sysupgrade image.  No fixed MTD partition table is declared.
+factory or sysupgrade image. The DTS contains the 14-entry MTD partition map
+observed on the running HX3-4sPro, for read-only identification and diagnostics;
+this does not validate any NAND write, factory image, or sysupgrade operation.
 
 ## Evidence taken from the original HX3-4sPro DTB and running system
 
@@ -20,8 +22,10 @@ Linux 6.18 interprets the Denali Revision 5.0 value as `0x0500`. With
 FEATURES N_BANKS encoding 1, the upstream revision-dependent calculation
 produces four controller banks. Only Bank 0 is described for this board.
 
-The vendor NAND geometry and ECC observations are 2048-byte page, 64-byte OOB,
-128-KiB erase block, 256-MiB total, and 4-bit ECC per 512-byte step.
+The vendor NAND geometry and current ECC observations are 2048-byte page,
+64-byte OOB, 128-KiB erase block, 256-MiB total, and 4-bit ECC per 512-byte
+step. The current bring-up keeps the controller at 4-bit ECC; investigating
+8-bit ECC is not a blocker or an active workstream.
 
 ## First-pass driver behavior
 
@@ -36,8 +40,8 @@ The vendor NAND geometry and ECC observations are 2048-byte page, 64-byte OOB,
 - Use the ZTE ECC_COR_INFO summary while retaining the Revision 5.0 ECC_ERR
   interrupt bit.
 - Make the NAND read-only by default and skip the flash BBT scan.
-- Do not declare flash partitions until the original 15-partition map is
-  recovered and checked against the actual NAND.
+- Keep the observed 14-entry partition map read-only; do not enable NAND writes,
+  BBT creation, UBI conversion, factory images, or sysupgrade.
 
 ## Explicitly unverified
 
@@ -46,10 +50,16 @@ The vendor NAND geometry and ECC observations are 2048-byte page, 64-byte OOB,
 2. Byte-for-byte equivalence between the vendor Spare Area transfer and the
    mainline Denali OOB transfer layout.
 3. ACC_CLKS and all timing fields not listed above.
-4. Whether the original PON, Ethernet, PCIe and AX3000 board wiring matches the
-   F7610U DTS. Those nodes are intentionally disabled in this first DTS.
-5. Build success and runtime hardware behavior. This commit has not yet been
-   compiled or boot-tested on the board.
+4. Whether the original PON, Ethernet and PCIe board wiring matches the F7610U
+   DTS. Ethernet remains disabled until its DMA memory, PHY wiring and port
+   mapping are independently confirmed.
+5. LED GPIO assignments and active levels; F7610U GPIO numbers must not be
+   copied to HX3-4sPro without board-level confirmation.
+6. The HX3-4sPro WLAN partition's filesystem, calibration file location,
+   EEPROM format and per-radio mapping. The F7610U JFFS2 caldata script is not
+   assumed compatible.
+7. Build success and runtime behavior of the newly added Wi-Fi firmware
+   dependencies, Ethernet and PON on the actual board.
 
 ## Safety
 
