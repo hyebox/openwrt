@@ -17,6 +17,10 @@
 #include "zx279131-xpon-private.h"
 
 #define BOSA_A0_ADDR		0x50
+#define GN28L95_PAGE_SELECT	0x7f
+#define GN28L95_ID_PAGE		0xff
+#define GN28L95_ID_REG		0x80
+#define GN28L95_ID		0xa1
 #define BOSA_A2_REG_TEMP	0x60
 #define BOSA_A2_REG_STATUS	0x6e
 #define BOSA_A2_REG_TABLE	0x7f
@@ -40,6 +44,8 @@ struct zx_bosa {
 	u8 dmt;
 	bool a0_valid;
 	bool tx_gate_enabled;
+	bool gn28l95;
+	u8 chip_id;
 };
 
 static LIST_HEAD(zx_bosa_list);
@@ -84,6 +90,32 @@ static int bosa_i2c_write_byte(struct i2c_adapter *adap, u16 addr, u8 reg,
 	if (ret == 1)
 		return 0;
 	return ret < 0 ? ret : -EIO;
+}
+
+/* GN28L95 identification only: page selection is restored before returning.
+ * Do not reuse the GN28L96/97 TX, DDM, or GPIO register assumptions here.
+ */
+static int bosa_identify_gn28l95(struct zx_bosa *bosa)
+{
+	u8 id = 0;
+	int ret, restore;
+
+	ret = bosa_i2c_write_byte(bosa->client->adapter, bosa->client->addr,
+				  GN28L95_PAGE_SELECT, GN28L95_ID_PAGE);
+	if (!ret)
+		ret = bosa_i2c_read(bosa->client->adapter, bosa->client->addr,
+				    GN28L95_ID_REG, &id, 1);
+	restore = bosa_i2c_write_byte(bosa->client->adapter, bosa->client->addr,
+				      GN28L95_PAGE_SELECT, 0);
+	if (!ret)
+		ret = restore;
+	if (ret)
+		return ret;
+	if (id != GN28L95_ID)
+		return -ENODEV;
+
+	bosa->chip_id = id;
+	return 0;
 }
 
 static void bosa_copy_ascii(char *dst, size_t dst_size, const u8 *src,
@@ -167,6 +199,8 @@ int zx_bosa_get_diagnostics(struct zx_bosa *bosa,
 	memset(diag, 0, sizeof(*diag));
 	if (!bosa)
 		return -ENODEV;
+	if (bosa->gn28l95)
+		return -EOPNOTSUPP;
 
 	mutex_lock(&bosa->lock);
 	ret = bosa_i2c_read(bosa->client->adapter, bosa->client->addr,
@@ -207,6 +241,8 @@ int zx_bosa_get_signal_status(struct zx_bosa *bosa,
 	memset(status, 0, sizeof(*status));
 	if (!bosa)
 		return -ENODEV;
+	if (bosa->gn28l95)
+		return -EOPNOTSUPP;
 
 	mutex_lock(&bosa->lock);
 	ret = bosa_i2c_read(bosa->client->adapter, bosa->client->addr,
@@ -235,6 +271,8 @@ int zx_bosa_set_tx_enable(struct zx_bosa *bosa, bool enable)
 
 	if (!bosa)
 		return -ENODEV;
+	if (bosa->gn28l95)
+		return -EOPNOTSUPP;
 
 	mutex_lock(&bosa->lock);
 	ret = bosa_soft_tx_disable_locked(bosa, !enable);
@@ -294,6 +332,23 @@ static int zx_bosa_probe(struct i2c_client *client)
 	bosa->dev = dev;
 	bosa->client = client;
 	mutex_init(&bosa->lock);
+
+	if (of_device_is_compatible(dev->of_node, "semtech,gn28l95")) {
+		bosa->gn28l95 = true;
+		ret = bosa_identify_gn28l95(bosa);
+		if (ret)
+			return dev_err_probe(dev, ret,
+					     "GN28L95 identification failed\n");
+
+		i2c_set_clientdata(client, bosa);
+		mutex_lock(&zx_bosa_list_lock);
+		list_add_tail(&bosa->list_node, &zx_bosa_list);
+		mutex_unlock(&zx_bosa_list_lock);
+		dev_info(dev,
+			 "GN28L95 identified (ID 0x%02x); calibration, DDM and TX control remain disabled pending board-specific validation\n",
+			 bosa->chip_id);
+		return 0;
+	}
 
 	bosa->tx_power_gpio = devm_gpiod_get_optional(dev, "tx-power",
 						      GPIOD_OUT_LOW);
@@ -359,6 +414,7 @@ static void zx_bosa_shutdown(struct i2c_client *client)
 }
 
 static const struct of_device_id zx_bosa_of_match[] = {
+	{ .compatible = "semtech,gn28l95" },
 	{ .compatible = "semtech,gn28l97" },
 	{ .compatible = "semtech,gn28l96" },
 	{}

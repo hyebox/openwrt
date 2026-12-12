@@ -39,3 +39,20 @@ define Device/zte_f7610m0
 	htop
 endef
 TARGET_DEVICES += zte_f7610m0
+
+# HX3-4sPro: full RAM-boot test image only. No NAND factory/sysupgrade image
+# is emitted until the parallel-NAND ECC/OOB and boot layout are validated.
+define Device/zte_hx3-4spro
+  $(call Device/FitImage)
+  DEVICE_VENDOR := ZTE
+  DEVICE_MODEL := HX3-4sPro
+  SOC := zx279131
+  DEVICE_DTS := zx279131-hx3-4spro
+  IMAGES :=
+  DEVICE_PACKAGES += $(ZX279131_USB_PACKAGES) \
+	kmod-mt7915e kmod-mt7915-firmware kmod-mt7916-firmware \
+	wpad-basic-mbedtls iw kmod-zx279131-xpon \
+	airoha-ponctl airoha-pond luci-app-pon
+  SUPPORTED_DEVICES := zte,hx3-4spro
+endef
+TARGET_DEVICES += zte_hx3-4spro
