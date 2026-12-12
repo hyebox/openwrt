@@ -26,9 +26,9 @@ define Build/Prepare
 endef
 
 define Build/Compile
-	$(TARGET_CC) $(TARGET_CFLAGS) $(TARGET_CPPFLAGS) $(TARGET_LDFLAGS) \\
-		-Wall -Wextra -O2 \\
-		-o $(PKG_BUILD_DIR)/zx279131-wlan-caldata \\
+	$(TARGET_CC) $(TARGET_CFLAGS) $(TARGET_CPPFLAGS) $(TARGET_LDFLAGS) \
+		-Wall -Wextra -O2 \
+		-o $(PKG_BUILD_DIR)/zx279131-wlan-caldata \
 		$(PKG_BUILD_DIR)/zx279131-wlan-caldata.c -lz
 endef
 
