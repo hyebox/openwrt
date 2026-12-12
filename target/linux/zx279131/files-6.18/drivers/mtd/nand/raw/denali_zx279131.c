@@ -69,6 +69,7 @@ static int denali_zx279131_probe(struct platform_device *pdev)
 	struct denali_controller *denali;
 	struct device_node *chip_np;
 	bool found = false;
+	u32 features;
 	int ret;
 
 	denali = devm_kzalloc(dev, sizeof(*denali), GFP_KERNEL);
@@ -104,6 +105,11 @@ static int denali_zx279131_probe(struct platform_device *pdev)
 	ret = denali_init(denali);
 	if (ret)
 		return ret;
+
+	/* Read-only diagnostic: report the controller's advertised ECC field. */
+	features = ioread32(denali->reg + FEATURES);
+	dev_info(dev, "Denali FEATURES=0x%08x, ECC_MAX_ERR field=%u\n",
+		 features, (features >> 2) & 0xf);
 
 	/*
 	 * The hardware reports four banks (Revision 5.0 encoding), but the
