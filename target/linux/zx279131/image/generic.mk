@@ -51,7 +51,8 @@ define Device/zte_hx3-4spro
   IMAGES :=
   DEVICE_PACKAGES += $(ZX279131_USB_PACKAGES) \
 	kmod-mt7915e kmod-mt7915-firmware kmod-mt7916-firmware \
-	wpad-basic-mbedtls iw kmod-zx279131-xpon
+	wpad-basic-mbedtls iw kmod-zx279131-xpon \
+	airoha-ponctl airoha-pond luci-app-pon
   SUPPORTED_DEVICES := zte,hx3-4spro
 endef
 TARGET_DEVICES += zte_hx3-4spro
