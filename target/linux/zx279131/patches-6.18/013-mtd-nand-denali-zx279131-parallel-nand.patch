@@ -10,7 +10,7 @@ controller's ECC_COR_INFO summary for Revision 5.0.
  drivers/mtd/nand/raw/Makefile | 1 +
  drivers/mtd/nand/raw/denali.c | 9 +++++++--
  drivers/mtd/nand/raw/denali.h | 2 ++
- 4 files changed, 17 insertions(+), 2 deletions(-)
+ 4 files changed, 16 insertions(+), 2 deletions(-)
 
 --- a/drivers/mtd/nand/raw/Kconfig
 +++ b/drivers/mtd/nand/raw/Kconfig
