@@ -67,3 +67,14 @@ are verified.
 
 These files are reference material; the destructive I2C programming path is
 not part of this initial port.
+
+
+## Additional FiberHome reference
+
+The [pbs05/fiberhome-factory](https://github.com/pbs05/fiberhome-factory)
+project has now been reviewed. Its UBI/UBIFS/JFFS2 extraction, CRC validation,
+and `fiberhomebdbob` parsing are useful references. Its output is an
+AN758x-specific 1 MiB factory layout and must not be assumed compatible with
+the ZX279131 `GN25L95_datas` partition. See
+[`zx279131-fiberhome-factory-reference.md`](zx279131-fiberhome-factory-reference.md)
+for the source-level findings and compatibility boundaries.
