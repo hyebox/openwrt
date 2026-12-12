@@ -50,11 +50,12 @@ static int denali_zx279131_chip_init(struct denali_controller *denali,
 	nand_set_flash_node(&dchip->chip, chip_np);
 
 	/*
-	 * Do not create or update a flash BBT automatically during this
-	 * initial RAM-boot test. The standard MTD write path remains available
-	 * when zte,allow-writes is present in the NAND chip node.
+	 * Keep the controller's firmware-programmed NAND timings.  The HX3
+	 * device tree has no Denali clock description, so recalculating timing
+	 * values from a zero clock rate would be invalid.
+	 * Also skip automatic BBT creation during this initial test.
 	 */
-	dchip->chip.options |= NAND_SKIP_BBTSCAN;
+	dchip->chip.options |= NAND_KEEP_TIMINGS | NAND_SKIP_BBTSCAN;
 	if (of_property_read_bool(chip_np, "read-only") ||
 	    !of_property_read_bool(chip_np, "zte,allow-writes"))
 		dchip->chip.options |= NAND_ROM;
