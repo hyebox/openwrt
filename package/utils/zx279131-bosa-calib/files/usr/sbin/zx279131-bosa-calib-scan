@@ -1,0 +1,111 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# Read-only inventory of OEM BOSA calibration files stored in JFFS2 MTD
+# partitions. This tool never writes to MTD or accesses BOSA I2C registers.
+
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+PARTITIONS="GN25L95_datas|parameter tags|wlan|usercfg"
+BASE="/tmp/zx279131-bosa-calib-scan.$$"
+MOUNTED=""
+
+cleanup()
+{
+	for mp in $MOUNTED; do
+		umount "$mp" 2>/dev/null
+	done
+	rmdir "$BASE" 2>/dev/null
+}
+trap cleanup EXIT HUP INT TERM
+
+if [ ! -r /proc/mtd ]; then
+	echo "ERROR: /proc/mtd is unavailable" >&2
+	exit 1
+fi
+
+mkdir -p "$BASE" || exit 1
+
+echo "ZX279131 BOSA calibration partition scan (read-only)"
+echo "No I2C access; no calibration writes; no flash writes."
+echo
+
+found_partition=0
+found_file=0
+
+for part in GN25L95_datas "parameter tags" wlan usercfg; do
+	entry=$(awk -F '"' -v want="$part" '
+		NF >= 2 && $2 == want {
+			split($1, a, ":")
+			print a[1]
+			exit
+		}' /proc/mtd)
+	[ -n "$entry" ] || continue
+
+	found_partition=1
+	idx=${entry#mtd}
+	mp="$BASE/$entry"
+	mkdir -p "$mp" || continue
+
+	mounted=0
+	if mount -t jffs2 -o ro "mtd:$part" "$mp" 2>/dev/null; then
+		mounted=1
+	elif [ -e "/dev/mtdblock$idx" ] &&
+	     mount -t jffs2 -o ro "/dev/mtdblock$idx" "$mp" 2>/dev/null; then
+		mounted=1
+	fi
+
+	if [ "$mounted" -ne 1 ]; then
+		echo "PARTITION $entry ($part): not mountable as JFFS2; skipped"
+		rmdir "$mp" 2>/dev/null
+		continue
+	fi
+
+	MOUNTED="$MOUNTED $mp"
+	echo "PARTITION $entry ($part): mounted read-only"
+
+	if [ -d "$mp/GN28L95_datas" ]; then
+		echo "  directory: GN28L95_datas"
+	fi
+
+	# Inventory every regular file. Candidate names are highlighted but not
+	# interpreted or applied; OEM naming differs between board revisions.
+	find "$mp" -type f 2>/dev/null | while IFS= read -r file; do
+		[ -f "$file" ] || continue
+		bytes=$(wc -c < "$file" 2>/dev/null | tr -d ' ')
+		case "$file" in
+			*/bob_cal|*/bob_GN28L95_gpon.bin|*/bob_GN28L95_epon.bin|			*/bob_GN25L95_gpon.bin|*/bob_GN25L95_epon.bin|			*/GN28L95.ini|*/GN25L95.ini|*/UX3361.ini|*/UX3360.ini)
+				tag=" [BOSA-CANDIDATE]"
+				;;
+			*.bin|*.ini|*.txt)
+				tag=" [CALIBRATION-CANDIDATE]"
+				;;
+			*)
+				tag=""
+				;;
+		esac
+		echo "  FILE bytes=${bytes:-?}$tag $file"
+		if command -v sha256sum >/dev/null 2>&1; then
+			sha256sum "$file" 2>/dev/null | sed 's/^/    SHA256 /'
+		fi
+		echo "FILE_FOUND"
+	done
+	# The subshell above cannot update found_file; count files separately.
+	if find "$mp" -type f 2>/dev/null | grep -q .; then
+		found_file=1
+	fi
+	echo
+done
+
+if [ "$found_partition" -eq 0 ]; then
+	echo "No matching MTD partitions found."
+	exit 2
+fi
+
+if [ "$found_file" -eq 0 ]; then
+	echo "No regular files found in mounted partitions."
+fi
+
+echo "Scan complete. All mounts are read-only and will be removed on exit."
+exit 0
