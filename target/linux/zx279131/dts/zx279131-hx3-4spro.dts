@@ -149,6 +149,17 @@
 /* These controllers are enabled in the original HX3-4sPro FDT. */
 &i2c0 {
 	status = "okay";
+
+	/* GN28L95 control interface; no TX/GPIO operations until validated. */
+	gn28l95: optical-frontend@51 {
+		compatible = "semtech,gn28l95";
+		reg = <0x51>;
+		status = "okay";
+	};
+};
+
+&pon {
+	pon-frontend = <&gn28l95>;
 };
 
 &spifc {
