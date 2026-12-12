@@ -70,7 +70,7 @@ static int denali_zx279131_probe(struct platform_device *pdev)
 	struct device_node *chip_np;
 	bool found = false;
 	u32 features, oob_skip, ecc_correction, ecc_enable;
-	u32 spare_size, ecc_step, ecc_blocks;
+	u32 main_size, spare_size, ecc_step, ecc_blocks;
 	int ret;
 
 	denali = devm_kzalloc(dev, sizeof(*denali), GFP_KERNEL);
@@ -103,28 +103,34 @@ static int denali_zx279131_probe(struct platform_device *pdev)
 	denali->clk_rate = 0;
 	denali->clk_x_rate = 0;
 
-	ret = denali_init(denali);
-	if (ret)
-		return ret;
-
-	/* Read-only diagnostic: report the controller's advertised ECC field. */
+	/*
+	 * Snapshot firmware-programmed NAND geometry before denali_init()
+	 * performs controller setup and may overwrite these registers.
+	 * These are read-only MMIO reads; no NAND command or register write.
+	 */
 	features = ioread32(denali->reg + FEATURES);
 	oob_skip = ioread32(denali->reg + SPARE_AREA_SKIP_BYTES);
 	ecc_correction = ioread32(denali->reg + ECC_CORRECTION);
 	ecc_enable = ioread32(denali->reg + ECC_ENABLE);
+	main_size = ioread32(denali->reg + DEVICE_MAIN_AREA_SIZE);
 	spare_size = ioread32(denali->reg + DEVICE_SPARE_AREA_SIZE);
 	ecc_step = ioread32(denali->reg + CFG_DATA_BLOCK_SIZE);
 	ecc_blocks = ioread32(denali->reg + CFG_NUM_DATA_BLOCKS);
 
-	dev_info(dev, "Denali FEATURES=0x%08x, ECC_MAX_ERR field=%u\n",
+	dev_info(dev,
+		 "Denali pre-init firmware regs: FEATURES=0x%08x (ECC_MAX_ERR field=%u)\n",
 		 features, (features >> 2) & 0xf);
 	dev_info(dev,
-		 "Denali ECC regs: ECC_CORRECTION=0x%08x (strength=%u, erase_threshold=%u), ECC_ENABLE=0x%08x\n",
-		 ecc_correction, ecc_correction & 0x1f,
-		 (ecc_correction >> 16) & 0xffff, ecc_enable);
+		 "Denali pre-init ECC: ECC_ENABLE=0x%08x, ECC_CORRECTION=0x%08x (strength=%u, erase_threshold=%u)\n",
+		 ecc_enable, ecc_correction, ecc_correction & 0x1f,
+		 (ecc_correction >> 16) & 0xffff);
 	dev_info(dev,
-		 "Denali OOB/layout regs: SPARE_AREA_SKIP_BYTES=%u, DEVICE_SPARE_AREA_SIZE=%u, CFG_DATA_BLOCK_SIZE=%u, CFG_NUM_DATA_BLOCKS=%u\n",
-		 oob_skip, spare_size, ecc_step, ecc_blocks);
+		 "Denali pre-init geometry: MAIN_AREA_SIZE=0x%08x, SPARE_AREA_SIZE=0x%08x, SPARE_SKIP_BYTES=%u, DATA_BLOCK_SIZE=%u, NUM_DATA_BLOCKS=%u\n",
+		 main_size, spare_size, oob_skip, ecc_step, ecc_blocks);
+
+	ret = denali_init(denali);
+	if (ret)
+		return ret;
 
 	/*
 	 * The hardware reports four banks (Revision 5.0 encoding), but the
