@@ -39,3 +39,21 @@ define Device/zte_f7610m0
 	htop
 endef
 TARGET_DEVICES += zte_f7610m0
+
+# HX3-4sPro: TFTP/RAM-boot initramfs test image.
+# Keep all non-NAND platform drivers and packages from this target unchanged.
+define Device/zte_hx3-4spro
+  $(call Device/FitImage)
+  DEVICE_VENDOR := ZTE
+  DEVICE_MODEL := HX3-4sPro
+  SOC := zx279131
+  DEVICE_DTS := zx279131-hx3-4spro
+  IMAGES :=
+  DEVICE_PACKAGES += kmod-gpio-button-hotplug $(ZX279131_USB_PACKAGES) \
+	kmod-nft-bridge kmod-nf-conntrack-bridge iperf3 \
+	kmod-mt7915e kmod-mt7915-firmware kmod-mt7916-firmware \
+	wpad-basic-mbedtls iw kmod-zx279131-xpon \
+	airoha-ponctl airoha-pond luci-app-pon htop
+  SUPPORTED_DEVICES := zte,hx3-4spro
+endef
+TARGET_DEVICES += zte_hx3-4spro
