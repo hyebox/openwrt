@@ -69,7 +69,8 @@ static int denali_zx279131_probe(struct platform_device *pdev)
 	struct denali_controller *denali;
 	struct device_node *chip_np;
 	bool found = false;
-	u32 features;
+	u32 features, oob_skip, ecc_correction, ecc_enable;
+	u32 spare_size, ecc_step, ecc_blocks;
 	int ret;
 
 	denali = devm_kzalloc(dev, sizeof(*denali), GFP_KERNEL);
@@ -108,8 +109,22 @@ static int denali_zx279131_probe(struct platform_device *pdev)
 
 	/* Read-only diagnostic: report the controller's advertised ECC field. */
 	features = ioread32(denali->reg + FEATURES);
+	oob_skip = ioread32(denali->reg + SPARE_AREA_SKIP_BYTES);
+	ecc_correction = ioread32(denali->reg + ECC_CORRECTION);
+	ecc_enable = ioread32(denali->reg + ECC_ENABLE);
+	spare_size = ioread32(denali->reg + DEVICE_SPARE_AREA_SIZE);
+	ecc_step = ioread32(denali->reg + CFG_DATA_BLOCK_SIZE);
+	ecc_blocks = ioread32(denali->reg + CFG_NUM_DATA_BLOCKS);
+
 	dev_info(dev, "Denali FEATURES=0x%08x, ECC_MAX_ERR field=%u\n",
 		 features, (features >> 2) & 0xf);
+	dev_info(dev,
+		 "Denali ECC regs: ECC_CORRECTION=0x%08x (strength=%u, erase_threshold=%u), ECC_ENABLE=0x%08x\n",
+		 ecc_correction, ecc_correction & 0x1f,
+		 (ecc_correction >> 16) & 0xffff, ecc_enable);
+	dev_info(dev,
+		 "Denali OOB/layout regs: SPARE_AREA_SKIP_BYTES=%u, DEVICE_SPARE_AREA_SIZE=%u, CFG_DATA_BLOCK_SIZE=%u, CFG_NUM_DATA_BLOCKS=%u\n",
+		 oob_skip, spare_size, ecc_step, ecc_blocks);
 
 	/*
 	 * The hardware reports four banks (Revision 5.0 encoding), but the
