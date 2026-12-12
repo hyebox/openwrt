@@ -7,7 +7,7 @@ and fixing -Werror=switch under GCC 15.
 
 --- a/net/netfilter/xt_FLOWOFFLOAD.c
 +++ b/net/netfilter/xt_FLOWOFFLOAD.c
-@@ -333,6 +333,15 @@
+@@ -333,6 +333,15 @@ static int nf_dev_path_info(const struct
  
  				info->ingress_vlans |= BIT(info->num_encaps - 1);
  				break;

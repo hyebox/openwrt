@@ -1,6 +1,6 @@
 --- a/drivers/tty/serial/amba-pl011.c
 +++ b/drivers/tty/serial/amba-pl011.c
-@@ -216,6 +216,42 @@
+@@ -216,6 +216,42 @@ static struct vendor_data vendor_st = {
  	.get_fifosize		= get_fifosize_st,
  };
  
@@ -43,7 +43,7 @@
  /* Deals with DMA transactions */
  
  struct pl011_dmabuf {
-@@ -2736,6 +2772,34 @@
+@@ -2761,6 +2797,34 @@ OF_EARLYCON_DECLARE(pl011, "arm,pl011",
  
  OF_EARLYCON_DECLARE(pl011, "arm,sbsa-uart", pl011_early_console_setup);
  
@@ -78,7 +78,7 @@
  /*
   * On Qualcomm Datacenter Technologies QDF2400 SOCs affected by
   * Erratum 44, traditional earlycon can be enabled by specifying
-@@ -3125,6 +3189,11 @@
+@@ -3150,6 +3214,11 @@ static const struct amba_id pl011_ids[]
  		.data	= &vendor_arm,
  	},
  	{

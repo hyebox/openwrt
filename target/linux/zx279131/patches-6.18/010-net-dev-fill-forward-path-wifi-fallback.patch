@@ -7,7 +7,7 @@ entry so bridged Wi-Fi devices resolve to the AP netdev for flow offload.
 
 --- a/net/core/dev.c
 +++ b/net/core/dev.c
-@@ -759,8 +759,17 @@
+@@ -765,8 +765,17 @@ static int dev_fill_forward_path_common(
  
  		memset(path, 0, sizeof(struct net_device_path));
  		ret = ctx->dev->netdev_ops->ndo_fill_forward_path(ctx, path);

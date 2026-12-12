@@ -13,14 +13,14 @@
 +	  platform glue for the ZTE ZX279131 SoC.
 --- a/drivers/usb/dwc3/Makefile
 +++ b/drivers/usb/dwc3/Makefile
-@@ -58,3 +58,4 @@ obj-$(CONFIG_USB_DWC3_XILINX)		+= dwc3-xilinx.o
+@@ -58,3 +58,4 @@ obj-$(CONFIG_USB_DWC3_XILINX)		+= dwc3-x
  obj-$(CONFIG_USB_DWC3_OCTEON)		+= dwc3-octeon.o
  obj-$(CONFIG_USB_DWC3_RTK)		+= dwc3-rtk.o
  obj-$(CONFIG_USB_DWC3_GENERIC_PLAT)	+= dwc3-generic-plat.o
 +obj-$(CONFIG_USB_DWC3_ZX279131)		+= dwc3-zx279131.o
 --- a/drivers/usb/Makefile
 +++ b/drivers/usb/Makefile
-@@ -10,6 +10,7 @@ obj-$(CONFIG_USB_COMMON)	+= common/
+@@ -9,6 +9,7 @@ obj-$(CONFIG_USB_COMMON)	+= common/
  obj-$(CONFIG_USB)		+= core/
  obj-$(CONFIG_USB_SUPPORT)	+= phy/
  

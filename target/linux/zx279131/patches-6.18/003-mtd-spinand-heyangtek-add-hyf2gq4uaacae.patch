@@ -1,6 +1,6 @@
 --- a/drivers/mtd/nand/spi/heyangtek.c
 +++ b/drivers/mtd/nand/spi/heyangtek.c
-@@ -108,6 +108,16 @@
+@@ -108,6 +108,16 @@ static int hyf1gq4_ecc_get_status(struct
  }
  
  static const struct spinand_info heyangtek_spinand_table[] = {
