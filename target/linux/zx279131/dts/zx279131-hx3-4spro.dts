@@ -50,54 +50,54 @@
 		led_power: led-power {
 			color = <LED_COLOR_ID_GREEN>;
 			function = LED_FUNCTION_POWER;
-			gpios = <&gpio0 52 GPIO_ACTIVE_LOW>;
+			gpios = <&gpio0 52 GPIO_ACTIVE_HIGH>;
 			default-state = "on";
 		};
 
 		led_pon: led-pon {
 			color = <LED_COLOR_ID_GREEN>;
 			function = "pon";
-			gpios = <&gpio0 75 GPIO_ACTIVE_LOW>;
+			gpios = <&gpio0 75 GPIO_ACTIVE_HIGH>;
 			linux,default-trigger = "pon0-registration";
 		};
 
 		led_los: led-los {
 			color = <LED_COLOR_ID_RED>;
 			function = LED_FUNCTION_FAULT;
-			gpios = <&gpio0 21 GPIO_ACTIVE_LOW>;
+			gpios = <&gpio0 21 GPIO_ACTIVE_HIGH>;
 			linux,default-trigger = "pon0-los";
 		};
 
 		led_wan: led-wan {
 			color = <LED_COLOR_ID_GREEN>;
 			function = LED_FUNCTION_WAN;
-			gpios = <&gpio0 51 GPIO_ACTIVE_LOW>;
+			gpios = <&gpio0 51 GPIO_ACTIVE_HIGH>;
 			linux,default-trigger = "pon0-online";
 		};
 
 		led_wlan: led-wlan {
 			color = <LED_COLOR_ID_GREEN>;
 			function = LED_FUNCTION_WLAN;
-			gpios = <&gpio0 49 GPIO_ACTIVE_LOW>;
+			gpios = <&gpio0 49 GPIO_ACTIVE_HIGH>;
 		};
 
 		led_wps: led-wps {
 			color = <LED_COLOR_ID_GREEN>;
 			function = LED_FUNCTION_WPS;
-			gpios = <&gpio0 18 GPIO_ACTIVE_LOW>;
+			gpios = <&gpio0 18 GPIO_ACTIVE_HIGH>;
 		};
 
 		led_phone: led-phone {
 			color = <LED_COLOR_ID_GREEN>;
 			function = "phone";
-			gpios = <&gpio0 73 GPIO_ACTIVE_LOW>;
+			gpios = <&gpio0 73 GPIO_ACTIVE_HIGH>;
 		};
 
 		led_usb1: led-usb1 {
 			color = <LED_COLOR_ID_GREEN>;
 			function = LED_FUNCTION_USB;
 			function-enumerator = <1>;
-			gpios = <&gpio0 9 GPIO_ACTIVE_LOW>;
+			gpios = <&gpio0 9 GPIO_ACTIVE_HIGH>;
 			linux,default-trigger = "usbport";
 			trigger-sources = <&usb3_port1>;
 		};
@@ -106,7 +106,7 @@
 			color = <LED_COLOR_ID_GREEN>;
 			function = LED_FUNCTION_USB;
 			function-enumerator = <2>;
-			gpios = <&gpio0 6 GPIO_ACTIVE_LOW>;
+			gpios = <&gpio0 6 GPIO_ACTIVE_HIGH>;
 			linux,default-trigger = "usbport";
 			trigger-sources = <&usb2_port1>;
 		};
@@ -119,14 +119,14 @@
 		reset {
 			label = "reset";
 			linux,code = <KEY_RESTART>;
-			gpios = <&gpio0 44 GPIO_ACTIVE_LOW>;
+			gpios = <&gpio0 44 GPIO_ACTIVE_HIGH>;
 			debounce-interval = <60>;
 		};
 
 		wlan {
 			label = "wlan";
 			linux,code = <KEY_RFKILL>;
-			gpios = <&gpio0 40 GPIO_ACTIVE_LOW>;
+			gpios = <&gpio0 40 GPIO_ACTIVE_HIGH>;
 			debounce-interval = <60>;
 		};
 
