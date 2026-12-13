@@ -130,12 +130,6 @@
 			debounce-interval = <60>;
 		};
 
-		led {
-			label = "lights_toggle";
-			linux,code = <KEY_LIGHTS_TOGGLE>;
-			gpios = <&gpio0 42 GPIO_ACTIVE_LOW>;
-			debounce-interval = <60>;
-		};
 	};
 };
 
