@@ -1,0 +1,53 @@
+name: Dell Brightness Bridge
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/dell-brightness-bridge
+    paths:
+      - 'tools/DellBrightnessBridge/**'
+      - '.github/workflows/dell-brightness-bridge.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Publish self-contained Windows x64 service
+        shell: pwsh
+        run: >
+          dotnet publish
+          tools/DellBrightnessBridge/src/DellBrightnessBridge/DellBrightnessBridge.csproj
+          --configuration Release
+          --runtime win-x64
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          --output artifacts/DellBrightnessBridge
+
+      - name: Package installer scripts
+        shell: pwsh
+        run: |
+          Copy-Item tools/DellBrightnessBridge/Install.cmd artifacts/DellBrightnessBridge/
+          Copy-Item tools/DellBrightnessBridge/Uninstall.cmd artifacts/DellBrightnessBridge/
+          Copy-Item tools/DellBrightnessBridge/README.md artifacts/DellBrightnessBridge/
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: DellBrightnessBridge-win-x64
+          path: artifacts/DellBrightnessBridge/
+          if-no-files-found: error
+          retention-days: 30
