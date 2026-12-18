@@ -1,0 +1,46 @@
+#!/bin/sh
+
+# Mount the HX3-4sPro factory WLAN JFFS2 partition before mt7915e probes.
+# The stock partition contains MT7916_EEPROM.bin.
+
+hx3_mount_wlan_partition() {
+	local compatible mtd mtd_num dev
+
+	[ -r /proc/device-tree/compatible ] || return 0
+	compatible="$(tr '\000' ' ' < /proc/device-tree/compatible 2>/dev/null)"
+	case " $compatible " in
+		*" zte,hx3-4spro "*) ;;
+		*) return 0 ;;
+	esac
+
+	mtd="$(awk -F: '$2 ~ /"wlan"/ { print $1; exit }' /proc/mtd 2>/dev/null)"
+	[ -n "$mtd" ] || {
+		echo "HX3-4sPro: WLAN MTD partition not found"
+		return 0
+	}
+
+	mtd_num="${mtd#mtd}"
+	dev="/dev/mtdblock$mtd_num"
+	[ -b "$dev" ] || {
+		echo "HX3-4sPro: $dev is not available"
+		return 0
+	}
+
+	mkdir -p /wlan /lib/firmware/mediatek
+
+	if ! grep -q ' /wlan ' /proc/mounts 2>/dev/null; then
+		mount -t jffs2 -o ro "$dev" /wlan || {
+			echo "HX3-4sPro: failed to mount $dev on /wlan"
+			return 0
+		}
+	fi
+
+	if [ -s /wlan/MT7916_EEPROM.bin ]; then
+		ln -sf /wlan/MT7916_EEPROM.bin /lib/firmware/mediatek/mt7916_eeprom.bin
+		echo "HX3-4sPro: mounted WLAN partition; MT7916 EEPROM path prepared"
+	else
+		echo "HX3-4sPro: MT7916_EEPROM.bin not found on WLAN partition"
+	fi
+}
+
+boot_hook_add preinit_main hx3_mount_wlan_partition

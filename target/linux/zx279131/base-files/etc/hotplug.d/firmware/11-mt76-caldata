@@ -60,6 +60,7 @@ zte_paramtag_read_mac() {
 [ "$FIRMWARE" = "mediatek/mt7916_eeprom.bin" ] || exit 1
 
 case "$(board_name)" in
+zte,hx3-4spro|\
 zte,f7610m0|\
 zte,f7610u)
 	mtd_idx=$(find_mtd_index "wlan")
