@@ -1,0 +1,188 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/dts-v1/;
+
+#include "zx279131.dtsi"
+
+/ {
+	model = "ZTE HX3-4sPro";
+	compatible = "zte,hx3-4spro", "zte,131g", "zte,zx279131";
+
+	aliases {
+		serial0 = &uart0;
+	};
+
+	chosen {
+		stdout-path = "serial0:115200n8";
+		bootargs = "console=ttyAMA0,115200n8 earlycon=zteuart,mmio32,0x10d0d000 swiotlb=128";
+	};
+
+	memory@80000000 {
+		device_type = "memory";
+		reg = <0x0 0x80000000 0x0 0x20000000>;
+	};
+};
+
+/*
+ * Original HX3-4sPro NAND:
+ *   denali_reg: 0x01000000 + 0x80000
+ *   nand_data:  0x01080000 + 0x80000
+ *   GIC SPI 35 (Linux IRQ 67)
+ *
+ * The 14 fixed partition offsets/sizes below match the original running
+ * system's /proc/mtd output. This does not imply that a factory image or
+ * sysupgrade layout has been validated.
+ */
+&soc {
+	nand: nand-controller@1000000 {
+		compatible = "zte,zx279131-denali-nand";
+		reg = <0x0 0x01000000 0x0 0x00080000>,
+		      <0x0 0x01080000 0x0 0x00080000>;
+		reg-names = "denali_reg", "nand_data";
+		interrupts = <GIC_SPI 35 IRQ_TYPE_LEVEL_HIGH>;
+		dma-mask = <0xffffffff>;
+		#address-cells = <1>;
+		#size-cells = <0>;
+		status = "okay";
+
+		nand@0 {
+			reg = <0>;
+			label = "parallel-nand";
+
+			partitions {
+				compatible = "fixed-partitions";
+				#address-cells = <1>;
+				#size-cells = <1>;
+
+				partition@0 {
+					label = "u-boot";
+					reg = <0x00000000 0x00200000>;
+				};
+
+				partition@200000 {
+					label = "parameter tags";
+					reg = <0x00200000 0x00400000>;
+				};
+
+				partition@600000 {
+					label = "kernel0";
+					reg = <0x00600000 0x02000000>;
+				};
+
+				partition@2600000 {
+					label = "middleware";
+					reg = <0x02600000 0x00400000>;
+				};
+
+				partition@2a00000 {
+					label = "usercfg";
+					reg = <0x02a00000 0x00800000>;
+				};
+
+				partition@3200000 {
+					label = "kernel1";
+					reg = <0x03200000 0x02000000>;
+				};
+
+				partition@5200000 {
+					label = "others";
+					reg = <0x05200000 0x00600000>;
+				};
+
+				partition@5800000 {
+					label = "wlan";
+					reg = <0x05800000 0x00400000>;
+				};
+
+				partition@5c00000 {
+					label = "phoneapp";
+					reg = <0x05c00000 0x00200000>;
+				};
+
+				partition@5e00000 {
+					label = "osgi";
+					reg = <0x05e00000 0x01e00000>;
+				};
+
+				partition@7c00000 {
+					label = "plugin_data";
+					reg = <0x07c00000 0x06300000>;
+				};
+
+				partition@df00000 {
+					label = "osgi1";
+					reg = <0x0df00000 0x01e00000>;
+				};
+
+				partition@fd00000 {
+					label = "phoneapp1";
+					reg = <0x0fd00000 0x00200000>;
+				};
+
+				partition@ff00000 {
+					label = "GN25L95_datas";
+					reg = <0x0ff00000 0x00100000>;
+				};
+			};
+		};
+	};
+};
+
+&uart0 {
+	status = "okay";
+};
+
+/*
+ * The factory FDT has PCIe enabled and the original kernel log records
+ * both PCIe links up, with MediaTek PCI device 14c3:790a detected.
+ * The Linux 6.18 port driver represents the two ports as separate nodes;
+ * verify the register mapping and endpoint enumeration in RAM before
+ * considering any persistent installation.
+ */
+&pcie0 {
+	status = "okay";
+};
+
+&pcie1 {
+	status = "okay";
+};
+
+/* These controllers are enabled in the original HX3-4sPro FDT. */
+&i2c0 {
+	status = "okay";
+
+	/* GN28L95 control interface; no TX/GPIO operations until validated. */
+	gn28l95: optical-frontend@51 {
+		compatible = "semtech,gn28l95";
+		reg = <0x51>;
+		status = "okay";
+	};
+};
+
+&pon {
+	pon-frontend = <&gn28l95>;
+};
+
+&spifc {
+	status = "okay";
+};
+
+&pon {
+	status = "okay";
+};
+
+&usb2 {
+	status = "okay";
+};
+
+&usb3 {
+	status = "okay";
+};
+
+/*
+ * Factory FDT marks PP, switch, and all four GEPHY blocks disabled.
+ * Keep the synthetic combined Ethernet node disabled until its resource
+ * mapping and actual board wiring can be established independently.
+ */
+&eth0 {
+	status = "disabled";
+};
